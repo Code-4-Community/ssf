@@ -84,6 +84,9 @@ export class UsersController {
     return this.usersService.reactivate(id);
   }
 
+  // Creating users directly (any role, including admin) is admin-only.
+  // Pantries and manufacturers are created through their application flows.
+  @Roles(Role.ADMIN)
   @Post('/')
   async createUser(@Body() createUserDto: userSchemaDto): Promise<User> {
     return this.usersService.create(createUserDto);
