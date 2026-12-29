@@ -4,7 +4,10 @@ export type EmailTemplate = {
   additionalContent?: string;
 };
 
-export const EMAIL_REDIRECT_URL = 'http://localhost:4200';
+// Base URL of the frontend, used for links in automated emails.
+// Set EMAIL_REDIRECT_URL in each deployed environment; defaults to local dev.
+export const EMAIL_REDIRECT_URL =
+  process.env.EMAIL_REDIRECT_URL ?? 'http://localhost:4200';
 // TODO: Change this before production to be the actual ssf email
 export const SSF_PARTNER_EMAIL = 'example@gmail.com';
 
