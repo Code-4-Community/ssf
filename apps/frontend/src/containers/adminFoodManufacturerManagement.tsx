@@ -221,6 +221,30 @@ const AdminFoodManufacturerManagement: React.FC = () => {
               </Button>
             </Flex>
           </>
+        ) : filteredFMs.length === 0 ? (
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignItems="center"
+            justifyContent="center"
+            textAlign="center"
+            fontFamily="'Inter', sans-serif"
+            fontSize="sm"
+            color="neutral.600"
+            py={10}
+            gap={2}
+          >
+            <Box fontWeight="600" fontSize="lg" color="neutral.800">
+              {selectedFMs.length > 0
+                ? 'No Matching Food Manufacturers'
+                : 'No Food Manufacturers'}
+            </Box>
+            <Box color="neutral.700" fontWeight="400">
+              {selectedFMs.length > 0
+                ? 'No food manufacturers match the selected filter.'
+                : 'You have no food manufacturers at this time.'}
+            </Box>
+          </Box>
         ) : (
           <>
             <Table.Root variant="line" showColumnBorder>
