@@ -143,7 +143,7 @@ export class AuthService {
       await this.providerClient.send(disableUserCommand);
     } catch (error) {
       if (error instanceof UserNotFoundException) {
-        throw new NotFoundException(`No Cognito user found for ${email}`);
+        throw new NotFoundException(`No user found for ${email}`);
       }
       throw new InternalServerErrorException('Failed to disable user');
     }
@@ -159,7 +159,7 @@ export class AuthService {
       await this.providerClient.send(enableUserCommand);
     } catch (error) {
       if (error instanceof UserNotFoundException) {
-        throw new NotFoundException(`No Cognito user found for ${email}`);
+        throw new NotFoundException(`No user found for ${email}`);
       }
       throw new InternalServerErrorException('Failed to enable user');
     }

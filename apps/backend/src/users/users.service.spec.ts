@@ -432,9 +432,7 @@ describe('UsersService', () => {
         `UPDATE users SET user_cognito_sub = 'cognito-sub-6' WHERE user_id = 6`,
       );
       mockAuthService.adminDisableUser.mockRejectedValueOnce(
-        new NotFoundException(
-          'No Cognito user found for james.t@volunteer.org',
-        ),
+        new NotFoundException('No user found for james.t@volunteer.org'),
       );
 
       await service.deactivate(6);
@@ -516,12 +514,14 @@ describe('UsersService', () => {
         `UPDATE users SET user_cognito_sub = 'cognito-sub-6', active = false WHERE user_id = 6`,
       );
       mockAuthService.adminEnableUser.mockRejectedValueOnce(
-        new NotFoundException(
-          'No Cognito user found for james.t@volunteer.org',
-        ),
+        new NotFoundException('No user found for james.t@volunteer.org'),
       );
 
-      await expect(service.reactivate(6)).rejects.toThrow(BadRequestException);
+      await expect(service.reactivate(6)).rejects.toThrow(
+        new BadRequestException(
+          "User 6's account no longer exists, so they can't be reactivated. Add them again instead.",
+        ),
+      );
 
       const fromDb = await testDataSource
         .getRepository(User)

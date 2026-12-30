@@ -259,7 +259,7 @@ export class UsersService {
         // sign in, so refuse with a clear message instead.
         if (error instanceof NotFoundException) {
           throw new BadRequestException(
-            `User ${id} has no Cognito account (it may have been deleted), so they can't be reactivated`,
+            `User ${id}'s account no longer exists, so they can't be reactivated. Add them again instead.`,
           );
         }
         throw error;
