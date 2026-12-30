@@ -427,6 +427,40 @@ describe('UsersService', () => {
       expect(fromDb?.active).toBe(false);
     });
 
+    it('still deactivates when the Cognito account no longer exists', async () => {
+      await testDataSource.query(
+        `UPDATE users SET user_cognito_sub = 'cognito-sub-6' WHERE user_id = 6`,
+      );
+      mockAuthService.adminDisableUser.mockRejectedValueOnce(
+        new NotFoundException('No user found for james.t@volunteer.org'),
+      );
+
+      await service.deactivate(6);
+
+      const fromDb = await testDataSource
+        .getRepository(User)
+        .findOneBy({ id: 6 });
+      expect(fromDb?.active).toBe(false);
+    });
+
+    it('leaves the user active when disabling in Cognito fails for another reason', async () => {
+      await testDataSource.query(
+        `UPDATE users SET user_cognito_sub = 'cognito-sub-6' WHERE user_id = 6`,
+      );
+      mockAuthService.adminDisableUser.mockRejectedValueOnce(
+        new InternalServerErrorException('Failed to disable user'),
+      );
+
+      await expect(service.deactivate(6)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+
+      const fromDb = await testDataSource
+        .getRepository(User)
+        .findOneBy({ id: 6 });
+      expect(fromDb?.active).toBe(true);
+    });
+
     it('throws BadRequestException when deactivating an already-inactive user', async () => {
       const before = (await testDataSource
         .getRepository(User)
@@ -473,6 +507,26 @@ describe('UsersService', () => {
         .getRepository(User)
         .findOneBy({ id: 6 });
       expect(fromDb?.active).toBe(true);
+    });
+
+    it('refuses to reactivate when the Cognito account no longer exists', async () => {
+      await testDataSource.query(
+        `UPDATE users SET user_cognito_sub = 'cognito-sub-6', active = false WHERE user_id = 6`,
+      );
+      mockAuthService.adminEnableUser.mockRejectedValueOnce(
+        new NotFoundException('No user found for james.t@volunteer.org'),
+      );
+
+      await expect(service.reactivate(6)).rejects.toThrow(
+        new BadRequestException(
+          "User 6's account no longer exists, so they can't be reactivated. Add them again instead.",
+        ),
+      );
+
+      const fromDb = await testDataSource
+        .getRepository(User)
+        .findOneBy({ id: 6 });
+      expect(fromDb?.active).toBe(false);
     });
 
     it('throws BadRequestException when reactivating an already-active user', async () => {
