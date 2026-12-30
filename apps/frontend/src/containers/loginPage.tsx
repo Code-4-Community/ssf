@@ -45,6 +45,13 @@ const LoginPage: React.FC = () => {
     }
   }, [authStatus, from, navigate]);
 
+  useEffect(() => {
+    const authError = location.state?.authError;
+    if (authError) {
+      setAlertMessage(authError, AlertStatus.ERROR);
+    }
+  }, [location.state, setAlertMessage]);
+
   const handleLoginKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && email && password) {
       handleLogin();

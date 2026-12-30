@@ -7,6 +7,7 @@ import ProfileAccountInfo from '@components/forms/profileAccountInfo';
 import { getInitials } from '@utils/utils';
 import { useAlert } from '../hooks/alert';
 import { FloatingAlert } from '@components/floatingAlert';
+import SignOutButton from '@components/signOutButton';
 import axios from 'axios';
 
 const ROLE_CONFIG: Record<Role, { label: string; avatarBg: string }> = {
@@ -127,8 +128,9 @@ const ProfilePage: React.FC = () => {
 
   if (!profile) {
     return (
-      <Center minH="100vh">
-        <Text color="red.500">Profile not found.</Text>
+      <Center minH="100vh" flexDirection="column" gap={4}>
+        <Text color="red.500">We couldn't load your profile.</Text>
+        <SignOutButton />
       </Center>
     );
   }

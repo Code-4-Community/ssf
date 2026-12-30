@@ -1,9 +1,9 @@
 const CognitoAuthConfig = {
   Auth: {
     Cognito: {
-      userPoolClientId: '198bdfe995p1kb4jnopt3sk6i1',
-      userPoolId: 'us-east-1_StSYXMibq',
-      region: 'us-east-1',
+      userPoolClientId: '7heppgmaad801tndkps45095dp',
+      userPoolId: 'us-east-2_C0T2TOWCZ',
+      region: 'us-east-2',
       loginWith: {
         email: true,
       },

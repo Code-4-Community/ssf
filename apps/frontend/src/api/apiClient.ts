@@ -1,4 +1,4 @@
-import { fetchAuthSession } from 'aws-amplify/auth';
+import { fetchAuthSession, signOut } from 'aws-amplify/auth';
 import axios, {
   AxiosError,
   type AxiosInstance,
@@ -55,6 +55,7 @@ const defaultBaseUrl =
 export class ApiClient {
   private axiosInstance: AxiosInstance;
   private navigate: NavigateFunction | null = null;
+  private isHandlingUnauthorized = false;
 
   public setNavigate(navigate: NavigateFunction): void {
     this.navigate = navigate;
@@ -80,8 +81,13 @@ export class ApiClient {
 
     this.axiosInstance.interceptors.response.use(
       (response) => response,
-      (error: AxiosError) => {
-        if (error.response?.status === 403) {
+      async (error: AxiosError) => {
+        // 401 = signed in to Cognito, but the backend rejected the session
+        // (e.g. no active SSF user is linked to this login). Sign out so the
+        // user isn't stuck in a logged-in state with no profile.
+        if (error.response?.status === 401) {
+          await this.handleUnauthorized();
+        } else if (error.response?.status === 403) {
           if (this.navigate) {
             this.navigate(ROUTES.UNAUTHORIZED);
           } else {
@@ -91,6 +97,29 @@ export class ApiClient {
         return Promise.reject(error);
       },
     );
+  }
+
+  private async handleUnauthorized(): Promise<void> {
+    if (this.isHandlingUnauthorized) return;
+    // Only act when a Cognito session exists; a 401 on a public page
+    // (not signed in) shouldn't redirect anyone.
+    const session = await fetchAuthSession();
+    if (!session.tokens) return;
+    this.isHandlingUnauthorized = true;
+    try {
+      await signOut();
+    } finally {
+      const state = {
+        authError:
+          "We couldn't find an active SSF account for this login. Please contact an administrator.",
+      };
+      if (this.navigate) {
+        this.navigate(ROUTES.LOGIN, { replace: true, state });
+      } else {
+        window.location.replace(ROUTES.LOGIN);
+      }
+      this.isHandlingUnauthorized = false;
+    }
   }
 
   public async getUserStats(userId: number) {
