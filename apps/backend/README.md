@@ -64,16 +64,33 @@ We have a few environment variables that we utilize to access several AWS servic
    - Go to App Clients, and click on 'ssf client w secret'
    - There, you can validate the information in `auth/aws_exports.ts` (the `userPoolClientId`), as well as copy the client secret into your env file
 
-5. Creating a new user within AWS Cognito
-   There are 2 ways you can create a new user in AWS Cognito. The simplest, is through loading the app, going to the signup page, and creating a new account there. If you choose to do it alternatively through the console, follow these steps:
-   - Navigate to AWS Cognito
-   - Make sure you are on "United States (N. Virginia)" as your region
-   - Go into User pools and click on the one that says "ssf"
-   - Go to Users
-   - If you do not already see your email there, create a new User, setting an email and password (this will be what you login with on the frontend)
-   - Click 'Create User'
-   - Load up the app, and go to the login page
-   - Verify you are able to login with these new credentials you created
+5. How users are created
+
+   Every user needs **two linked records**: a login in AWS Cognito, and a row in the `users` table whose `user_cognito_sub` matches that login. A Cognito login without a matching active `users` row can sign in, but every API call returns `401` and the app signs them back out.
+
+   In normal use, the app creates both records for you:
+
+   - **Pantries and food manufacturers:** submit an application from the signup page. When an admin approves it, the account is created and the user gets an email invite.
+   - **Volunteers:** an admin adds them on the User Management page ("Add New Volunteer").
+   - **Admins:** an admin promotes an existing volunteer on the User Management page.
+
+   **Local development:** `yarn run typeorm:migrate` loads dummy users. To log in as one of them, create a Cognito user with the same email (Cognito console → the region and user pool ID from `auth/aws-exports.ts` → Users → Create user), then set that row's `user_cognito_sub` to the new user's `sub`.
+
+6. Bootstrapping the first admin in a new environment
+
+   A brand-new database has no admins, and every in-app way to create one requires an admin. Do this once per environment:
+
+   1. Create (or reuse) a Cognito login for the person, and copy its `sub` from the Cognito console (Users → the user → `sub`). Optionally add them to the `admin` group, to match what promotion does.
+   2. Connect to that environment's database and insert the row:
+
+      ```sql
+      INSERT INTO users (first_name, last_name, email, phone, role, user_cognito_sub)
+      VALUES ('First', 'Last', 'person@example.com', '', 'admin', '<cognito sub>');
+      ```
+
+   3. Log in. That admin can create everyone else through the normal flows.
+
+   > **Production:** the production database only accepts connections from allow-listed IPs in its security group. If you add a temporary rule for your IP, remove it when you're done. Never run `typeorm:migrate` against production without checking for the dummy-data migration (`*-populateDummyData.ts`), which inserts fake users and pantries.
 
 ### Running backend tests
 
