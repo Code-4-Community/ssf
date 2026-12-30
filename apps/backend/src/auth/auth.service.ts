@@ -4,6 +4,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   CognitoIdentityProviderClient,
@@ -12,6 +13,7 @@ import {
   AdminRemoveUserFromGroupCommand,
   AdminDisableUserCommand,
   AdminEnableUserCommand,
+  UserNotFoundException,
 } from '@aws-sdk/client-cognito-identity-provider';
 
 import CognitoAuthConfig from './aws-exports';
@@ -139,7 +141,10 @@ export class AuthService {
 
     try {
       await this.providerClient.send(disableUserCommand);
-    } catch {
+    } catch (error) {
+      if (error instanceof UserNotFoundException) {
+        throw new NotFoundException(`No Cognito user found for ${email}`);
+      }
       throw new InternalServerErrorException('Failed to disable user');
     }
   }
@@ -152,7 +157,10 @@ export class AuthService {
 
     try {
       await this.providerClient.send(enableUserCommand);
-    } catch {
+    } catch (error) {
+      if (error instanceof UserNotFoundException) {
+        throw new NotFoundException(`No Cognito user found for ${email}`);
+      }
       throw new InternalServerErrorException('Failed to enable user');
     }
   }

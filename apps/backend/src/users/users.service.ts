@@ -228,7 +228,14 @@ export class UsersService {
     // Users without a Cognito account (empty sub) have nothing to disable.
     // The only users without a Cognito account are unapproved FMs and pantries
     if (user.userCognitoSub) {
-      await this.authService.adminDisableUser(user.email);
+      try {
+        await this.authService.adminDisableUser(user.email);
+      } catch (error) {
+        // The Cognito account was already deleted (e.g. by hand in the AWS
+        // console), so there is nothing left to disable. Still deactivate the
+        // row; otherwise the user could never be deactivated.
+        if (!(error instanceof NotFoundException)) throw error;
+      }
     }
 
     user.active = false;
@@ -245,7 +252,18 @@ export class UsersService {
     // Re-enable the Cognito account first so a failure leaves active field unchanged.
     // Users without a Cognito account (empty sub) have nothing to enable.
     if (user.userCognitoSub) {
-      await this.authService.adminEnableUser(user.email);
+      try {
+        await this.authService.adminEnableUser(user.email);
+      } catch (error) {
+        // Reactivating without a login would leave an active user who can't
+        // sign in, so refuse with a clear message instead.
+        if (error instanceof NotFoundException) {
+          throw new BadRequestException(
+            `User ${id} has no Cognito account (it may have been deleted), so they can't be reactivated`,
+          );
+        }
+        throw error;
+      }
     }
 
     user.active = true;
